@@ -1,62 +1,34 @@
 //! The README's usage example, run as written.
 
-use std::sync::Arc;
+mod common;
 
+use common::User;
 use laravel::testing::prelude::*;
-use package_template_for_rust_laravel::{
-    PackageTemplateApi, PackageTemplateFake, PackageTemplateServiceProvider, package_template,
-};
-use package_toolkit_for_rust_laravel::locale;
+use two_factor_for_rust_laravel::{HasTwoFactorAuthentication, TwoFactorError, TwoFactorMethod, two_factor};
 
-fn create() -> Application {
-    testing_for_rust_laravel::app::configure(env!("CARGO_MANIFEST_DIR"), PackageTemplateServiceProvider).create()
-}
+#[laravel::test(app = common::create)]
+async fn the_readme_example_works(app: Application) -> Result<(), TwoFactorError> {
+    app.travel_to(common::timestamp(common::START));
+    let mut user: User = common::user("jane@acme.io").await;
+    let code_from_app = |secret: String| async move { common::code(&secret).await };
 
-fn create_repeating() -> Application {
-    testing_for_rust_laravel::app::configure(env!("CARGO_MANIFEST_DIR"), PackageTemplateServiceProvider)
-        .with_envs([("PACKAGE_TEMPLATE_REPEAT", "2")])
-        .create()
-}
+    // --- README example ---
+    // Enrol: show `setup.provisioning_uri` as a QR code and the recovery codes once.
+    let setup = user.start_two_factor_enrolment(None, None).await?;
 
-#[laravel::test(app = create)]
-async fn the_readme_example_works(app: Application) -> laravel::Result<()> {
-    let _ = &app;
-    assert_eq!(package_template().await?.greet("Ada").await?, "Hello, Ada!");
+    // Confirm with the first code from the authenticator app.
+    user.confirm_two_factor(&code_from_app(setup.secret.clone()).await)
+        .await?;
+    assert!(user.has_two_factor_enabled());
 
-    locale::set("sk");
-    assert_eq!(package_template().await?.greet("Ada").await?, "Ahoj, Ada!");
+    // At login: a TOTP code or a single-use recovery code.
+    let result = user.attempt_two_factor_code(&setup.recovery_codes[0]).await?;
+    assert_eq!(result.method, Some(TwoFactorMethod::RecoveryCode));
+    assert_eq!(result.remaining_recovery_codes, 7);
+
+    // The same API, through the helper.
+    let status = two_factor().await?.for_user(&mut user).status().await?;
+    assert!(status.enabled);
+    // --- end ---
     Ok(())
-}
-
-#[laravel::test(app = create_repeating)]
-async fn the_greeting_repeats_as_configured(app: Application) -> laravel::Result<()> {
-    let _ = &app;
-    assert_eq!(package_template().await?.greet("Ada").await?, "Hello, Ada! Hello, Ada!");
-    Ok(())
-}
-
-#[laravel::test(app = create)]
-async fn the_fake_records_calls(app: Application) -> laravel::Result<()> {
-    let fake = Arc::new(PackageTemplateFake::default());
-    app.swap_as(fake.clone() as Arc<dyn PackageTemplateApi>);
-    fake.assert_nothing_greeted();
-
-    assert_eq!(package_template().await?.greet("Ada").await?, "greeted Ada");
-    fake.assert_greeted("Ada");
-    assert_eq!(fake.greeted(), vec!["Ada".to_owned()]);
-    Ok(())
-}
-
-#[test]
-#[should_panic(expected = "wasn't greeted")]
-fn the_fake_fails_on_a_missing_call() {
-    PackageTemplateFake::default().assert_greeted("Ada");
-}
-
-#[test]
-#[should_panic(expected = "PACKAGE_TEMPLATE_REPEAT")]
-fn an_out_of_range_setting_stops_the_app() {
-    let _ = testing_for_rust_laravel::app::configure(env!("CARGO_MANIFEST_DIR"), PackageTemplateServiceProvider)
-        .with_envs([("PACKAGE_TEMPLATE_REPEAT", "9")])
-        .create();
 }

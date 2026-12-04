@@ -1,7 +1,20 @@
 # Changelog
 
-All notable changes to `package-template-for-rust-laravel` are documented in this file. The format follows
+All notable changes to `two-factor-for-rust-laravel` are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+### Added
+
+- RFC 6238 TOTP enrolment, confirmation and login challenges for any host model
+  (`HasTwoFactorAuthentication`, `two_factor_columns!`), with the PHP twin's columns, stored
+  formats, codes and JSON.
+- Encrypted secrets; single-use recovery codes, hashed (bcrypt) or encrypted at rest.
+- Replay protection with the column, cache or null guard, and a per-user fixed-window
+  brute-force limiter.
+- The `two_factor()` helper, `TwoFactorManager`, the five actions and `TwoFactorFake`.
+- The nine events, `TwoFactorError` with the PHP messages and HTTP statuses, and the
+  `schema` helpers for further account tables.
+

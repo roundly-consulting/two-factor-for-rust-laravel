@@ -1,0 +1,13 @@
+# Test vectors, not credentials: the PHP twin's generated contract goldens (the RFC 6238 TOTP keys, the
+# phpunit APP_KEY, and the ciphertexts and bcrypt hashes from two-factor-for-laravel's
+# ContractFixturesTest), and the same APP_KEY in the test fixtures that decrypt them. Everything else
+# in the repo is still scanned with the default rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Two-factor test vectors"
+paths = [
+  '''^tests/goldens/contract/[a-z0-9.-]+\.json$''',
+  '''^tests/common/mod\.rs$''',
+]

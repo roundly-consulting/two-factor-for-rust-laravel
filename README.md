@@ -1,7 +1,7 @@
 <!-- roundly-hero:start -->
 <p align="center">
   <a href="https://roundly-consulting.com/open-source/docs/two-factor-for-rust-laravel?utm_source=github&utm_medium=readme&utm_campaign=open-source&utm_content=two-factor-for-rust-laravel">
-    <img src="art/hero.png" alt="Two Factor for Rust Laravel — Roundly open source" width="100%">
+    <img src="art/hero.png" alt="Two-Factor Authentication for Rust Laravel — Roundly open source" width="100%">
   </a>
 </p>
 <!-- roundly-hero:end -->

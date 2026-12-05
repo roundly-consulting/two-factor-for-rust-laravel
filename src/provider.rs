@@ -7,7 +7,6 @@ use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 
 use crate::config::TwoFactorConfig;
-use crate::error::TwoFactorError;
 use crate::guard::{self, ReplayGuard};
 use crate::{TwoFactorApi, TwoFactorManager};
 
@@ -26,7 +25,6 @@ impl ServiceProvider for TwoFactorServiceProvider {
     }
 
     fn register(&self, app: &mut Registrar) {
-        app.errors().dont_report::<TwoFactorError>();
         app.instance_as(Arc::new(TwoFactorManager) as Arc<dyn TwoFactorApi>);
         let config = app.config().section::<TwoFactorConfig>().clone();
         app.instance_as(guard::for_config(&config) as Arc<dyn ReplayGuard>);

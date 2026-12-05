@@ -28,7 +28,9 @@ fn now() -> i64 {
 pub(crate) async fn hit(key: &str, limit: AttemptLimit) -> Result<i64, TwoFactorError> {
     let store = store()?;
     let decay = Duration::from_secs(limit.decay.unsigned_abs());
-    store.add(&format!("{key}:timer"), now() + limit.decay, decay).await?;
+    store
+        .add(&format!("{key}:timer"), now().saturating_add(limit.decay), decay)
+        .await?;
     let added = store.add(key, 0, decay).await?;
     let hits = store.increment(key, 1).await?.unwrap_or(1);
     if !added && hits == 1 {

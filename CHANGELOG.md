@@ -6,6 +6,11 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 ## Unreleased
 
+### Fixed
+
+- 500-class `TwoFactorError`s are reported again (the provider no longer calls `dont_report`).
+- A huge `TWO_FACTOR_ATTEMPTS_DECAY` saturates the lockout timer instead of overflowing.
+
 ### Added
 
 - RFC 6238 TOTP enrolment, confirmation and login challenges for any host model

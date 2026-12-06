@@ -88,8 +88,11 @@ pub struct TwoFactorConfig {
 }
 
 impl TwoFactorConfig {
-    /// The running application's settings.
+    /// The running application's settings; the defaults outside one.
     pub fn current() -> Self {
+        if laravel::context::Context::current().is_none() {
+            return Self::from_env(&laravel::config::Env::default());
+        }
         laravel::config().section::<Self>().clone()
     }
 
@@ -107,7 +110,13 @@ impl TwoFactorConfig {
             .into_iter()
             .flatten()
             .find(|candidate| !crate::totp::php_trim(candidate).is_empty())
-            .map_or_else(|| laravel::config().app.name.clone(), str::to_owned)
+            .map_or_else(
+                || {
+                    laravel::context::Context::current()
+                        .map_or_else(|| "Laravel".to_owned(), |_| laravel::config().app.name.clone())
+                },
+                str::to_owned,
+            )
     }
 
     /// Checks the rules that span several settings: the cache guard's TTL must outlive every

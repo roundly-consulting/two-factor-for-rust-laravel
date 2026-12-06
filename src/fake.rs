@@ -238,7 +238,7 @@ impl TwoFactorFake {
     }
 
     async fn replay_guard() -> Result<laravel::container::Inject<dyn ReplayGuard>, TwoFactorError> {
-        Ok(laravel::resolve::<dyn ReplayGuard>().await?)
+        Ok(package_toolkit_for_rust_laravel::app::resolve::<dyn ReplayGuard>().await?)
     }
 
     /// Asserts an enrolment was started (for `user`, when given).
@@ -448,7 +448,9 @@ impl TwoFactorApi for TwoFactorFake {
         if let Some(secret) = &self.state().secret {
             return Ok(secret.clone());
         }
-        let length = length.unwrap_or(16);
+        // Unset: the configured length, as the real service does.
+        let length =
+            length.unwrap_or_else(|| usize::try_from(TwoFactorConfig::current().secret_length.get()).unwrap_or(32));
         Ok(CANNED_SECRET.chars().cycle().take(length).collect())
     }
 
@@ -478,7 +480,8 @@ impl TwoFactorApi for TwoFactorFake {
         if let Some(codes) = &self.state().recovery_codes {
             return Ok(codes.clone());
         }
-        Ok((1..=count.unwrap_or(8))
+        Ok((1..=count
+            .unwrap_or_else(|| usize::try_from(TwoFactorConfig::current().recovery_codes_count.get()).unwrap_or(8)))
             .map(|index| format!("FAKE-{index:04}-{index:04}"))
             .collect())
     }

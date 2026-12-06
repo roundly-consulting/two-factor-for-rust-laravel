@@ -49,13 +49,18 @@ pub use guard::{CacheReplayGuard, ColumnReplayGuard, NullReplayGuard, ReplayGuar
 pub use manager::TwoFactorManager;
 pub use provider::TwoFactorServiceProvider;
 
+/// For your own [`ReplayGuard`].
+pub use package_toolkit_for_rust_laravel::async_trait;
+/// The user in the events.
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+
 /// The package's API, as registered in the container: the manager, or a fake in tests.
 ///
 /// # Errors
 ///
 /// When no application is running or the provider isn't registered.
 pub async fn two_factor() -> Result<Inject<dyn TwoFactorApi>, TwoFactorError> {
-    Ok(laravel::resolve::<dyn TwoFactorApi>().await?)
+    Ok(package_toolkit_for_rust_laravel::app::resolve::<dyn TwoFactorApi>().await?)
 }
 
 #[doc(hidden)]

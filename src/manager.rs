@@ -21,7 +21,7 @@ impl TwoFactorManager {
     }
 
     async fn replay_guard() -> Result<laravel::container::Inject<dyn ReplayGuard>, TwoFactorError> {
-        Ok(laravel::resolve::<dyn ReplayGuard>().await?)
+        Ok(package_toolkit_for_rust_laravel::app::resolve::<dyn ReplayGuard>().await?)
     }
 }
 

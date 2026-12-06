@@ -343,7 +343,8 @@ async fn the_fake_hands_out_phps_canned_values(app: Application) -> Result<(), T
         fake.current_code("ANY", None).await?,
         golden["current_code"].as_str().unwrap()
     );
-    let secret = golden["secret"].as_str().unwrap();
+    // PHP builds the URIs from the canned 16-character secret, not the configured length.
+    let secret = "FAKESECRET234567";
     assert_eq!(
         fake.provisioning_uri(secret, "jane@acme.io", None).await?,
         golden["uri"].as_str().unwrap()

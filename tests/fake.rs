@@ -47,6 +47,7 @@ async fn nothing_is_recorded_until_something_runs(app: Application) {
 async fn enrolment_runs_the_real_writes_with_canned_values(app: Application) -> Result<(), TwoFactorError> {
     app.travel_to(timestamp(START));
     let fake = install(&app);
+    fake.with_secret("FAKESECRET234567");
     let mut user = common::user("jane@acme.io").await;
     let setup = user.start_two_factor_enrolment(None, None).await?;
     assert_eq!(setup.secret, "FAKESECRET234567");

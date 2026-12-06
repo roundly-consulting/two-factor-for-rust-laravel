@@ -8,11 +8,17 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 ### Fixed
 
+- The fake's `generate_secret(None)` and `generate_recovery_codes(None)` follow
+  `TWO_FACTOR_SECRET_LENGTH` and `TWO_FACTOR_RECOVERY_CODES_COUNT` (were 16 and 8), as the PHP twin
+  now does.
+- `two_factor()` returns an error outside an application instead of panicking;
+  `TwoFactorConfig::current()` gives the defaults there.
 - 500-class `TwoFactorError`s are reported again (the provider no longer calls `dont_report`).
 - A huge `TWO_FACTOR_ATTEMPTS_DECAY` saturates the lockout timer instead of overflowing.
 
 ### Added
 
+- `ModelRef`, `RefKey` and `async_trait` re-exported at the crate root.
 - RFC 6238 TOTP enrolment, confirmation and login challenges for any host model
   (`HasTwoFactorAuthentication`, `two_factor_columns!`), with the PHP twin's columns, stored
   formats, codes and JSON.

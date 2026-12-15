@@ -345,6 +345,7 @@ async fn confirmed_at_is_stored_in_whole_seconds_like_php(app: Application) -> R
 }
 
 /// A host whose `email` stays out of its JSON: PHP's `getAttribute('email')` ignores `$hidden`.
+#[allow(missing_docs)]
 #[laravel::model::model(table = "users", morph = "hidden_email_user")]
 pub struct HiddenEmailUser {
     pub id: i64,

@@ -8,6 +8,7 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 ### Fixed
 
+- A recovery-code column holding a JSON object reads as its values, as PHP's `array` cast does, instead of as no codes.
 - A user read from a non-default connection (`User::query().connection(..)`) keeps its two-factor re-reads, locks, replay claims and recovery-code writes on that connection.
 - The fake's `generate_secret(None)` and `generate_recovery_codes(None)` follow
   `TWO_FACTOR_SECRET_LENGTH` and `TWO_FACTOR_RECOVERY_CODES_COUNT` (were 16 and 8), as the PHP twin

@@ -59,8 +59,8 @@ pub(crate) fn encode(list: &[String], storage: RecoveryCodeStorage) -> Result<St
     }))
 }
 
-/// The stored list a column holds: hashes or plaintext codes, by `storage`. NULL and a value
-/// that isn't a JSON list read as no codes (PHP's cast returns a non-array, read as `[]`); an
+/// The stored list a column holds: hashes or plaintext codes, by `storage`. A JSON object reads
+/// as its values, as PHP's `array` cast decodes it; NULL and any other value read as no codes (PHP's cast returns a non-array, read as `[]`); an
 /// encrypted column that doesn't decrypt fails, as PHP's `encrypted:array` cast does.
 pub(crate) fn decode(
     stored: Option<&StoredRecoveryCodes>,
@@ -75,8 +75,11 @@ pub(crate) fn decode(
             laravel::crypt::decrypt_string(stored.as_str()).map_err(|_| TwoFactorError::UnreadableRecoveryCodes)?
         }
     };
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&json) else {
-        return Ok(Vec::new());
+    // PHP's `array` cast decodes an object as an array too; the codes are its values, in order.
+    let items = match serde_json::from_str::<Value>(&json) {
+        Ok(Value::Array(items)) => items,
+        Ok(Value::Object(object)) => object.into_iter().map(|(_, value)| value).collect(),
+        _ => return Ok(Vec::new()),
     };
     Ok(items.iter().map(php_strval).collect())
 }
@@ -240,9 +243,15 @@ mod tests {
             decode(Some(&stored), RecoveryCodeStorage::Hashed).unwrap(),
             ["A", "7", "1", "", "", "1.5"]
         );
-        let object = StoredRecoveryCodes::new(r#"{"a": "b"}"#);
+        // PHP's `array` cast reads an object as an array: its values, in order.
+        let object = StoredRecoveryCodes::new(r#"{"0": "AAAAA-BBBBB", "2": "CCCCC-DDDDD"}"#);
         assert_eq!(
             decode(Some(&object), RecoveryCodeStorage::Hashed).unwrap(),
+            ["AAAAA-BBBBB", "CCCCC-DDDDD"]
+        );
+        let scalar = StoredRecoveryCodes::new(r#""AAAAA-BBBBB""#);
+        assert_eq!(
+            decode(Some(&scalar), RecoveryCodeStorage::Hashed).unwrap(),
             Vec::<String>::new()
         );
         assert_eq!(

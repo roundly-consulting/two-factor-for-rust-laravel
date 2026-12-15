@@ -257,3 +257,37 @@ async fn the_handle_and_the_verbs_agree(app: Application) -> Result<(), TwoFacto
     assert!(action.execute(&mut user, &code).await?.verified);
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_recovery_code_column_stored_as_a_json_object_reads_its_values(
+    app: Application,
+) -> Result<(), TwoFactorError> {
+    app.travel_to(timestamp(START));
+    let mut user = common::user("jane@acme.io").await;
+    let setup = user.start_two_factor_enrolment(None, None).await?;
+    user.confirm_two_factor(&common::code(&setup.secret).await).await?;
+    let stored: Option<Option<String>> = laravel::db::table("users")
+        .filter(laravel::db::col("id").eq(user.id))
+        .value("two_factor_recovery_codes")
+        .await?;
+    let hashes: Vec<String> = serde_json::from_str(&stored.flatten().expect("codes")).expect("a list");
+    // PHP's `array` cast reads an object as an array and takes its values.
+    let object = serde_json::json!({ "0": hashes[0], "2": hashes[1] }).to_string();
+    laravel::db::table("users")
+        .filter(laravel::db::col("id").eq(user.id))
+        .update(laravel::db::values! { two_factor_recovery_codes: object })
+        .await?;
+    let mut user = common::fresh(&user).await;
+    assert_eq!(user.two_factor_recovery_codes_remaining()?, 2);
+    assert_eq!(
+        user.attempt_two_factor_code(&setup.recovery_codes[1]).await?,
+        VerificationResult::via(TwoFactorMethod::RecoveryCode, 1)
+    );
+    let stored: Option<Option<String>> = laravel::db::table("users")
+        .filter(laravel::db::col("id").eq(user.id))
+        .value("two_factor_recovery_codes")
+        .await?;
+    let rewritten: serde_json::Value = serde_json::from_str(&stored.flatten().expect("codes")).expect("json");
+    assert_eq!(rewritten, serde_json::json!([hashes[0]]));
+    Ok(())
+}

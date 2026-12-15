@@ -54,7 +54,7 @@ async fn a_user_on_another_connection_enrols_and_signs_in_there(app: Application
 
     let setup = user.start_two_factor_enrolment(None, None).await?;
     user.confirm_two_factor(&common::code(&setup.secret).await).await?;
-    let confirmed: Option<Option<String>> = db::table("users")
+    let confirmed: Option<Option<laravel::time::Timestamp>> = db::table("users")
         .connection("tenant")
         .filter(col("id").eq(user.id))
         .value("two_factor_confirmed_at")

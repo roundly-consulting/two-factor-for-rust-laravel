@@ -68,7 +68,8 @@ impl<'a> ConfirmEnrolment<'a> {
             // what the database holds.
             user.mirror_two_factor_state(&locked);
             user.write_two_factor(TwoFactorWrite {
-                confirmed_at: Some(Some(laravel::now().timestamp())),
+                // Whole seconds, as PHP's `datetime` cast stores it.
+                confirmed_at: Some(Some(whole_second(laravel::now().timestamp()))),
                 ..TwoFactorWrite::default()
             })
             .await?;
@@ -86,4 +87,9 @@ impl<'a> ConfirmEnrolment<'a> {
         })
         .await
     }
+}
+
+/// `time` without its fraction of a second.
+fn whole_second(time: laravel::time::Timestamp) -> laravel::time::Timestamp {
+    laravel::time::Timestamp::from_second(time.as_second()).unwrap_or(time)
 }

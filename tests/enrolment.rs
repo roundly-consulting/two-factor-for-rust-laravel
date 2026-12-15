@@ -329,3 +329,17 @@ async fn secrets_and_codes_stay_out_of_debug_and_json(app: Application) -> Resul
 fn create_branded() -> Application {
     common::create_with(&[("TWO_FACTOR_ISSUER", "Acme Corp")])
 }
+
+#[laravel::test(app = common::create)]
+async fn confirmed_at_is_stored_in_whole_seconds_like_php(app: Application) -> Result<(), TwoFactorError> {
+    app.travel_to(laravel::time::Timestamp::from_nanosecond(1_700_000_000_123_456_789).unwrap());
+    let mut user = common::user("jane@acme.io").await;
+    let setup = user.start_two_factor_enrolment(None, None).await?;
+    user.confirm_two_factor(&common::code(&setup.secret).await).await?;
+    assert_eq!(user.two_factor_confirmed_at, Some(timestamp(1_700_000_000)));
+    assert_eq!(
+        common::fresh(&user).await.two_factor_confirmed_at,
+        Some(timestamp(1_700_000_000))
+    );
+    Ok(())
+}

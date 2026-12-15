@@ -406,16 +406,18 @@ fn untouched<M: Model>(values: Values) -> Values {
     }
 }
 
-/// PHP's default label: a non-empty string `email` attribute, else the key.
+/// PHP's default label: a non-empty string `email` attribute, else the key. The column is read
+/// through the model's metadata, so an `email` kept out of its JSON still counts (PHP's
+/// `getAttribute()` ignores `$hidden`).
 fn default_label<M: HasTwoFactorAuthentication>(model: &M) -> String
 where
     M::Key: Into<RefKey> + ComparableTo<M::Key>,
 {
-    if let Ok(serde_json::Value::Object(attributes)) = serde_json::to_value(model)
-        && let Some(serde_json::Value::String(email)) = attributes.get("email")
+    if let Some(field) = M::META.columns.iter().find(|field| field.name == "email")
+        && let laravel::db::Value::Text(Some(email)) = (field.value)(model)
         && !email.is_empty()
     {
-        return email.clone();
+        return email.into_owned();
     }
     ModelRef::of(model).id.to_string()
 }

@@ -343,3 +343,41 @@ async fn confirmed_at_is_stored_in_whole_seconds_like_php(app: Application) -> R
     );
     Ok(())
 }
+
+/// A host whose `email` stays out of its JSON: PHP's `getAttribute('email')` ignores `$hidden`.
+#[laravel::model::model(table = "users", morph = "hidden_email_user")]
+pub struct HiddenEmailUser {
+    pub id: i64,
+    #[serde(skip)]
+    pub email: Option<String>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<laravel::crypt::Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<two_factor_for_rust_laravel::StoredRecoveryCodes>,
+    pub two_factor_confirmed_at: Option<laravel::time::Timestamp>,
+    #[serde(skip)]
+    pub two_factor_last_used_timestep: Option<i64>,
+    pub created_at: Option<laravel::time::Timestamp>,
+    pub updated_at: Option<laravel::time::Timestamp>,
+}
+
+impl HasTwoFactorAuthentication for HiddenEmailUser {
+    two_factor_for_rust_laravel::two_factor_columns!();
+}
+
+#[laravel::test(app = common::create)]
+async fn the_default_label_reads_a_hidden_email(app: Application) -> Result<(), TwoFactorError> {
+    let _ = &app;
+    let mut user = laravel::model::create!(HiddenEmailUser {
+        email: Some("jane@acme.io".to_owned())
+    })
+    .await?;
+    assert_eq!(user.two_factor_label(), "jane@acme.io");
+    let setup = user.start_two_factor_enrolment(None, None).await?;
+    assert!(
+        setup
+            .provisioning_uri
+            .starts_with("otpauth://totp/Laravel:jane%40acme.io?")
+    );
+    Ok(())
+}

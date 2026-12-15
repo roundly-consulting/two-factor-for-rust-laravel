@@ -8,6 +8,7 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 ### Fixed
 
+- The default label reads the `email` column through the model's metadata, so an email kept out of its JSON still labels the account (PHP's `getAttribute()` ignores `$hidden`).
 - `confirmed_at` is stored in whole seconds, as PHP's `datetime` cast stores it.
 - A recovery-code column holding a JSON object reads as its values, as PHP's `array` cast does, instead of as no codes.
 - A user read from a non-default connection (`User::query().connection(..)`) keeps its two-factor re-reads, locks, replay claims and recovery-code writes on that connection.

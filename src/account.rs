@@ -302,7 +302,10 @@ where
     }
 
     fn two_factor_connection(&self) -> Option<String> {
-        M::META.connection.map(str::to_owned)
+        // The connection the model was read from, where its own writes go.
+        package_toolkit_for_rust_laravel::database::read_connection(self)
+            .or(M::META.connection)
+            .map(str::to_owned)
     }
 
     fn two_factor_state(&self) -> AccountState {
@@ -385,12 +388,13 @@ where
     }
 }
 
-/// A query of the model's own row.
+/// A query of the model's own row, on the connection it was read from (where `update!` writes).
 fn row_query<M: HasTwoFactorAuthentication>(model: &M) -> laravel::db::Builder<M>
 where
     M::Key: Into<RefKey> + ComparableTo<M::Key>,
 {
-    package_toolkit_for_rust_laravel::database::query::<M>().filter(M::META.key.eq(M::META.key.get(model).clone()))
+    package_toolkit_for_rust_laravel::database::query_on_read_connection(model)
+        .filter(M::META.key.eq(M::META.key.get(model).clone()))
 }
 
 /// `values`, keeping `updated_at` as it is: a mass update sets it unless the values do, and the

@@ -2,9 +2,9 @@
 //! are added, so running it again is safe. For further account tables, or other column names,
 //! use `schema::add_missing_two_factor_columns` in your own migration.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let table = laravel::config()
         .section::<crate::TwoFactorConfig>()
         .table

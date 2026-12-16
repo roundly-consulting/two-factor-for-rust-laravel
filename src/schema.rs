@@ -4,12 +4,12 @@
 //! migration).
 //!
 //! ```ignore
-//! pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+//! pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
 //!     two_factor_for_rust_laravel::schema::add_missing_two_factor_columns(tx, "admins", &TwoFactorColumnNames::default()).await
 //! }
 //! ```
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 use laravel::db::schema::Blueprint;
 
 /// The names of the four two-factor columns.
@@ -59,7 +59,7 @@ pub fn define_two_factor_columns(table: &mut Blueprint, names: &TwoFactorColumnN
 ///
 /// When inspecting or altering the table fails.
 pub async fn add_missing_two_factor_columns(
-    tx: &mut AnyTransaction<'_>,
+    tx: &mut Transaction<'_>,
     table: &str,
     names: &TwoFactorColumnNames,
 ) -> laravel::Result<()> {
@@ -81,7 +81,7 @@ pub async fn add_missing_two_factor_columns(
 ///
 /// When altering the table fails.
 pub async fn drop_two_factor_columns(
-    tx: &mut AnyTransaction<'_>,
+    tx: &mut Transaction<'_>,
     table: &str,
     names: &TwoFactorColumnNames,
 ) -> laravel::Result<()> {

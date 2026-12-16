@@ -6,6 +6,11 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 ## Unreleased
 
+### Changed
+
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations and the `schema` helpers take
+  0.3's `Transaction`.
+
 ### Fixed
 
 - The default label reads the `email` column through the model's metadata, so an email kept out of its JSON still labels the account (PHP's `getAttribute()` ignores `$hidden`).

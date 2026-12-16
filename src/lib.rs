@@ -15,6 +15,7 @@
 //! impl HasTwoFactorAuthentication for User {
 //!     two_factor_columns!();
 //! }
+//! impl SoftDeletable for User {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 //!
 //! let setup = user.start_two_factor_enrolment(None, None).await?;
 //! user.confirm_two_factor("123456").await?;
@@ -51,6 +52,8 @@ pub use provider::TwoFactorServiceProvider;
 
 /// For your own [`ReplayGuard`].
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook every [`HasTwoFactorAuthentication`] user implements.
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 /// The user in the events.
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 

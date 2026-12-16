@@ -7,6 +7,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("name").default("user");
             table.string("email").nullable();
             table.timestamps();
+            table.soft_deletes();
         })
         .await?;
     // The table the PHP contract test's stub migrates: only the columns the package adds.

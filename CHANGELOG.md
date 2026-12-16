@@ -10,6 +10,11 @@ All notable changes to `two-factor-for-rust-laravel` are documented in this file
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations and the `schema` helpers take
   0.3's `Transaction`.
+- `HasTwoFactorAuthentication` requires the toolkit's shared `SoftDeletable` (re-exported at the
+  crate root): add `impl SoftDeletable for User {}`, or name its `DELETED_AT` column. The fresh
+  re-reads (recovery-code spend, enrolment confirm, the fake) and the column replay guard's claim
+  skip a trashed row, as PHP's `newQuery()` does under `SoftDeletes`, so a trashed user fails
+  closed instead of passing a challenge.
 
 ### Fixed
 

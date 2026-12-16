@@ -43,7 +43,9 @@ Register the provider (its migration adds the two-factor columns to `users`) and
 model in:
 
 ```rust
-use two_factor_for_rust_laravel::{HasTwoFactorAuthentication, TwoFactorServiceProvider, two_factor_columns};
+use two_factor_for_rust_laravel::{
+    HasTwoFactorAuthentication, SoftDeletable, TwoFactorServiceProvider, two_factor_columns,
+};
 
 Application::configure().with_providers(|providers| {
     providers.add(TwoFactorServiceProvider);
@@ -52,6 +54,7 @@ Application::configure().with_providers(|providers| {
 impl HasTwoFactorAuthentication for User {
     two_factor_columns!();
 }
+impl SoftDeletable for User {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 ```
 
 Enrol, confirm and challenge:

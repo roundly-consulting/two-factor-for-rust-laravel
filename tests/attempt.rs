@@ -291,3 +291,19 @@ async fn a_recovery_code_column_stored_as_a_json_object_reads_its_values(
     assert_eq!(rewritten, serde_json::json!([hashes[0]]));
     Ok(())
 }
+
+/// Q25: a trashed user fails closed, as PHP's `newQuery()` (with the `SoftDeletes` scope) misses
+/// the row: a recovery code finds no row to spend, a TOTP code no row to claim its step on.
+#[laravel::test(app = common::create)]
+async fn a_trashed_user_fails_closed(app: Application) -> Result<(), TwoFactorError> {
+    let (mut user, secret) = common::enabled_user(&app, "jane@acme.io").await;
+    let codes = user.regenerate_two_factor_recovery_codes().await?;
+    common::trash(&user).await;
+    assert_eq!(
+        user.attempt_two_factor_code(&codes[0]).await?,
+        VerificationResult::failed(0)
+    );
+    let code = common::code(&secret).await;
+    assert!(!user.attempt_two_factor_code(&code).await?.verified);
+    Ok(())
+}

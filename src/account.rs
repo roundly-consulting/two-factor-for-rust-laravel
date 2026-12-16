@@ -8,6 +8,7 @@ use laravel::db::{Values, col};
 use laravel::model::{Column, ComparableTo, Model, UpdateBuilder};
 use laravel::time::Timestamp;
 use package_toolkit_for_rust_laravel::async_trait;
+use package_toolkit_for_rust_laravel::database::{SoftDeletable, without_trashed};
 use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 use serde::Serialize;
 
@@ -50,6 +51,10 @@ impl fmt::Debug for StoredRecoveryCodes {
 /// defaults. Every verb goes through [`two_factor()`](crate::two_factor), so a swapped-in
 /// [`TwoFactorFake`](crate::TwoFactorFake) sees it.
 ///
+/// It is also [`SoftDeletable`](crate::SoftDeletable) (re-exported from the toolkit): when its
+/// `DELETED_AT` names a column, the fresh re-reads and the column replay guard's claim skip a
+/// trashed row, as PHP's `newQuery()` does under `SoftDeletes`, so a trashed user fails closed.
+///
 /// ```ignore
 /// #[model]
 /// pub struct User {
@@ -67,8 +72,10 @@ impl fmt::Debug for StoredRecoveryCodes {
 /// impl HasTwoFactorAuthentication for User {
 ///     two_factor_columns!();
 /// }
+///
+/// impl SoftDeletable for User {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 /// ```
-pub trait HasTwoFactorAuthentication: Model + Serialize + Send + Sync
+pub trait HasTwoFactorAuthentication: Model + SoftDeletable + Serialize + Send + Sync
 where
     Self::Key: Into<RefKey> + ComparableTo<Self::Key>,
 {
@@ -313,7 +320,8 @@ where
     }
 
     async fn fresh_two_factor_state(&self, lock: bool) -> Result<Option<AccountState>, TwoFactorError> {
-        let mut query = row_query(self);
+        // PHP re-reads through `newQuery()`: a trashed row is gone.
+        let mut query = without_trashed(row_query(self));
         if lock {
             query = query.lock_for_update();
         }
@@ -364,7 +372,7 @@ where
 
     async fn claim_two_factor_timestep(&mut self, timestep: i64) -> Result<bool, TwoFactorError> {
         let column = M::LAST_USED_TIMESTEP;
-        let affected = row_query(self)
+        let affected = without_trashed(row_query(self))
             .filter(column.is_null() | column.lt(timestep))
             .update_values(untouched::<M>(Values::new().set(column.name(), timestep)))
             .await?;

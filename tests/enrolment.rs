@@ -362,6 +362,8 @@ pub struct HiddenEmailUser {
     pub updated_at: Option<laravel::time::Timestamp>,
 }
 
+impl two_factor_for_rust_laravel::SoftDeletable for HiddenEmailUser {}
+
 impl HasTwoFactorAuthentication for HiddenEmailUser {
     two_factor_for_rust_laravel::two_factor_columns!();
 }
@@ -380,5 +382,21 @@ async fn the_default_label_reads_a_hidden_email(app: Application) -> Result<(), 
             .provisioning_uri
             .starts_with("otpauth://totp/Laravel:jane%40acme.io?")
     );
+    Ok(())
+}
+
+/// Q25: a trashed user has no pending enrolment to confirm, as PHP's locked `newQuery()` re-read
+/// (with the `SoftDeletes` scope) misses the row.
+#[laravel::test(app = common::create)]
+async fn a_trashed_user_cannot_confirm(app: Application) -> Result<(), TwoFactorError> {
+    app.travel_to(timestamp(START));
+    let mut user = common::user("jane@acme.io").await;
+    let setup = user.start_two_factor_enrolment(None, None).await?;
+    common::trash(&user).await;
+    let error = user
+        .confirm_two_factor(&common::code(&setup.secret).await)
+        .await
+        .unwrap_err();
+    assert!(matches!(error, TwoFactorError::NotPending), "{error:?}");
     Ok(())
 }

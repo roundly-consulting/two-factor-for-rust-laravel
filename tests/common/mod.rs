@@ -9,7 +9,7 @@ use laravel::model::{Column, model};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use two_factor_for_rust_laravel::{
-    HasTwoFactorAuthentication, StoredRecoveryCodes, TwoFactorServiceProvider, two_factor_columns,
+    HasTwoFactorAuthentication, SoftDeletable, StoredRecoveryCodes, TwoFactorServiceProvider, two_factor_columns,
 };
 
 laravel::db::migrations!(fn fixture_migrations = "tests/migrations");
@@ -40,6 +40,11 @@ impl HasTwoFactorAuthentication for User {
     two_factor_columns!();
 }
 
+/// Soft-deleted, as a PHP model with `SoftDeletes`; the model doesn't map the column.
+impl SoftDeletable for User {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 #[model(table = "admins", morph = "admin")]
 pub struct Admin {
     pub id: i64,
@@ -55,6 +60,8 @@ pub struct Admin {
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 }
+
+impl SoftDeletable for Admin {}
 
 impl HasTwoFactorAuthentication for Admin {
     const SECRET: Column<Self, Option<Encrypted<String>>> = Self::mfa_secret;
@@ -163,4 +170,13 @@ pub async fn code(secret: &str) -> String {
 /// The user's row as stored.
 pub async fn fresh(user: &User) -> User {
     User::find(user.id).await.unwrap().unwrap()
+}
+
+/// Soft-deletes the user's row (the model doesn't map `deleted_at`).
+pub async fn trash(user: &User) {
+    laravel::db::table("users")
+        .filter(laravel::db::col("id").eq(user.id))
+        .update(laravel::db::Values::new().set("deleted_at", laravel::now().timestamp()))
+        .await
+        .unwrap();
 }

@@ -1,6 +1,6 @@
 [package]
 name = "two-factor-for-rust-laravel"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Native RFC 6238 TOTP two-factor authentication for Laravel Rust: encrypted secrets, single-use recovery codes and replay protection, wire-compatible with two-factor-for-laravel."
@@ -25,17 +25,17 @@ mysql = ["laravel-rust/database-mysql", "package-toolkit-for-rust-laravel/mysql"
 features = ["sqlite"]
 
 [dependencies]
-crypto-for-rust-laravel = { version = "0.1" }
-laravel-rust = { version = "0.3", default-features = false, features = ["database"] }
-package-toolkit-for-rust-laravel = { version = "0.1", features = ["database"] }
+crypto-for-rust-laravel = { version = "0.2" }
+laravel-rust = { version = "0.4", default-features = false, features = ["database"] }
+package-toolkit-for-rust-laravel = { version = "0.2", features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 zeroize = "1.8"
 
 [dev-dependencies]
-laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
-testing-for-rust-laravel = { version = "0.1", features = ["schema"] }
+laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
+testing-for-rust-laravel = { version = "0.2", features = ["schema"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints.rust]

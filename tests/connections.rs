@@ -9,16 +9,19 @@ use laravel::db::{self, col, values};
 use laravel::testing::prelude::*;
 use two_factor_for_rust_laravel::{HasTwoFactorAuthentication, TwoFactorError, TwoFactorMethod, VerificationResult};
 
-/// A second database with every table: in memory on SQLite, a database of its own on PostgreSQL.
+/// A second database with every table: in memory on SQLite, a database of its own on PostgreSQL and MySQL.
 async fn tenant(app: &Application) -> laravel::Result<()> {
     let url = match std::env::var("DATABASE_URL") {
         Ok(base) if !common::on_sqlite() => {
             // Outside the test's transaction: CREATE DATABASE can't run inside one.
             let admin = laravel::db::manager().connect(ConnectionConfig::new(base.clone()))?;
-            admin
-                .query("drop database if exists two_factor_tenant with (force)")
-                .statement()
-                .await?;
+            // PostgreSQL drops a database other sessions still hold only with `force`; MySQL has no such clause.
+            let drop = if common::on_mysql() {
+                "drop database if exists two_factor_tenant"
+            } else {
+                "drop database if exists two_factor_tenant with (force)"
+            };
+            admin.query(drop).statement().await?;
             admin.query("create database two_factor_tenant").statement().await?;
             let (server, _) = base.rsplit_once('/').expect("a database URL");
             format!("{server}/two_factor_tenant")
@@ -32,8 +35,20 @@ async fn tenant(app: &Application) -> laravel::Result<()> {
     Ok(())
 }
 
-#[laravel::test(app = common::create)]
+/// MySQL commits the test's transaction at the first DDL statement (the tenant's migrations), so
+/// there the test runs on a database of its own, without one.
+fn create() -> Application {
+    if !common::on_mysql() {
+        return common::create();
+    }
+    common::configure_without_refresh(&[("DATABASE_URL", &common::own_database("connections"))]).create()
+}
+
+#[laravel::test(app = create)]
 async fn a_user_on_another_connection_enrols_and_signs_in_there(app: Application) -> Result<(), TwoFactorError> {
+    if common::on_mysql() {
+        app.command("migrate:fresh --force").await.assert_successful();
+    }
     tenant(&app).await?;
     app.travel_to(timestamp(START));
     // The default database holds a different user under the same id, enrolled with its own codes.

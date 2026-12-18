@@ -76,6 +76,11 @@ impl HasTwoFactorAuthentication for Admin {
 
 /// The test application with extra environment.
 pub fn configure_with(envs: &[(&str, &str)]) -> ApplicationBuilder {
+    configure_without_refresh(envs).refresh_database()
+}
+
+/// The test application with extra environment, without a per-test database or transaction.
+pub fn configure_without_refresh(envs: &[(&str, &str)]) -> ApplicationBuilder {
     let mut all = vec![
         (
             "DB_CONNECTION".to_owned(),
@@ -94,7 +99,6 @@ pub fn configure_with(envs: &[(&str, &str)]) -> ApplicationBuilder {
     testing_for_rust_laravel::app::configure(DIR, TwoFactorServiceProvider)
         .with_envs(all)
         .with_migrations(fixture_migrations())
-        .refresh_database()
 }
 
 pub fn configure() -> ApplicationBuilder {
@@ -114,6 +118,18 @@ pub fn create_with(envs: &[(&str, &str)]) -> Application {
 }
 
 /// Whether the suite runs on SQLite (byte-level goldens) or a server database.
+/// Whether the tests run on MySQL.
+pub fn on_mysql() -> bool {
+    std::env::var("DB_CONNECTION").is_ok_and(|connection| connection == "mysql")
+}
+
+/// `name`, a database of its own next to the one in `DATABASE_URL` (PostgreSQL and MySQL).
+pub fn own_database(name: &str) -> String {
+    let url = std::env::var("DATABASE_URL").unwrap_or_default();
+    let (base, database) = url.rsplit_once('/').unwrap_or((url.as_str(), "testing"));
+    format!("{base}/{database}_two_factor_{name}")
+}
+
 pub fn on_sqlite() -> bool {
     std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite")
 }

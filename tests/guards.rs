@@ -119,9 +119,24 @@ fn the_settings_default_like_php() {
     assert!(config.validate().is_ok());
 }
 
-#[laravel::test(app = common::create)]
+/// MySQL commits the test's transaction (and drops its savepoints) at the first DDL statement, so
+/// there the schema helpers run on a database of their own, without one.
+fn schema_app() -> Application {
+    if !common::on_mysql() {
+        return common::create();
+    }
+    common::configure_without_refresh(&[("DATABASE_URL", &common::own_database("schema_helpers"))]).create()
+}
+
+#[laravel::test(app = schema_app)]
 async fn the_schema_helpers_add_and_drop_the_columns(app: Application) -> laravel::Result<()> {
-    let _ = &app;
+    if common::on_mysql() {
+        // Nothing rolls the tables back here: start from an empty database.
+        app.command("migrate:fresh --force").await.assert_successful();
+        let connection = laravel::db::default_connection()?;
+        connection.schema().drop_if_exists("guests").await?;
+        connection.schema().drop_if_exists("staff").await?;
+    }
     let names = TwoFactorColumnNames {
         secret: "otp_secret".to_owned(),
         ..TwoFactorColumnNames::default()
